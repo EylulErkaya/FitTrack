@@ -5,20 +5,47 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
+    "scheme": "fittrack",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSMotionUsageDescription": "FitTrack, aktivite sırasında adımlarınızı saymak için hareket verilerini kullanır.",
+        "NSLocationWhenInUseUsageDescription": "FitTrack, aktivite rotanızı ve mesafenizi hesaplamak için konumunuzu kullanır."
+      }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#E6E0F8",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+      },
+      "permissions": [
+        "android.permission.ACTIVITY_RECOGNITION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "FitTrack, aktivite rotanızı ve mesafenizi hesaplamak için konumunuzu kullanır."
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "FitTrack, aktivite sırasında adımlarınızı saymak için hareket verilerini kullanır."
+        }
+      ],
+      "expo-notifications"
+    ]
   }
 }

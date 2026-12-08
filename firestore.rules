@@ -1,0 +1,45 @@
+rules_version = '2';
+
+// FitTrack Firestore güvenlik kuralları
+// - Her kullanıcı yalnızca kendi users/{uid} dokümanına ve alt koleksiyonlarına erişebilir.
+// - Eşleşmeyen tüm erişimler varsayılan olarak reddedilir.
+// - Not: Rozet koşulları istemcide hesaplanır (eğitim amaçlı); gerçek yarışmalarda
+//   güvenilir sunucu doğrulaması (ör. Cloud Functions) gerekir.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function validActivity(d) {
+      return d.type in ['Yürüyüş', 'Koşu', 'Bisiklet']
+        && d.steps is int && d.steps >= 0 && d.steps <= 200000
+        && d.duration is int && d.duration > 0 && d.duration <= 86400
+        && d.distance is number && d.distance >= 0 && d.distance <= 500
+        && d.calories is int && d.calories >= 0
+        && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.distanceSource in ['gps', 'steps', 'manual'];
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      // Şifreler Firestore'a yazılmaz.
+      allow create, update: if isOwner(uid) && !('password' in request.resource.data);
+
+      match /activities/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validActivity(request.resource.data)
+          && (!('route' in request.resource.data) || request.resource.data.route.size() <= 250);
+      }
+
+      match /achievements/{badgeId} {
+        // Rozetler yalnızca oluşturulabilir; güncellenemez veya silinemez (tarihçe korunur).
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && badgeId in ['first_activity', 'daily_goal', 'distance_5km', 'active_week', 'marathon']
+          && request.resource.data.badgeId == badgeId;
+      }
+    }
+  }
+}
