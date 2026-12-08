@@ -1,87 +1,114 @@
-# FitTrack
+# FitTrack – Fiziksel Aktivite Takip Uygulaması
 
-Fiziksel aktivite takip uygulaması — **React Native, JavaScript ve Expo** (SDK 58) ile geliştirilmiştir.
-Kullanıcı hesapları **Firebase Authentication**, aktiviteler ve rozetler **Cloud Firestore** üzerinde tutulur.
+Mobil Programlama laboratuvar föyüne göre geliştirilmiş bir **React Native – Expo** (JavaScript) uygulaması.
+Kullanıcılar hesap oluşturur, yürüyüş / koşu / bisiklet aktivitelerini kronometre, GPS ve adım sayar ile kaydeder,
+günlük hedef belirler, rozet kazanır ve günlük hatırlatma bildirimleri alır. Veriler **Firebase Authentication** ve
+**Cloud Firestore** üzerinde kullanıcıya özel saklanır.
+
+## Kullanılan teknolojiler
+
+| Kütüphane | Kullanım amacı |
+| --- | --- |
+| expo-router | Sayfalar arası geçiş |
+| firebase | Authentication ve Cloud Firestore (JavaScript SDK) |
+| @react-native-async-storage/async-storage | Oturum kalıcılığı |
+| expo-location | GPS ve konum takibi |
+| react-native-maps | Harita ve rota çizimi |
+| expo-sensors | Pedometer, Accelerometer, Gyroscope |
+| expo-notifications | Yerel bildirimler |
+| expo-haptics | Dokunsal geri bildirim |
+| expo-font, @expo-google-fonts | Marck Script (başlık) ve Andika (gövde) |
+| react-native-svg | Hedef göstergesi, istatistik ve sensör grafikleri |
+| @expo/vector-icons | Arayüz ikonları |
 
 ## Özellikler
 
-| Konu | Uygulamadaki karşılığı |
-| --- | --- |
-| Authentication ve UID | E-posta/şifre ile kayıt, giriş, çıkış, şifre sıfırlama (`sendPasswordResetEmail`). Oturum `initializeAuth` + `getReactNativePersistence(AsyncStorage)` ile cihazda korunur, `onAuthStateChanged` + Context API ile ekranlara aktarılır. |
-| Firestore ve CRUD | `addDoc` (yeni aktivite), `onSnapshot` (geçmiş), `updateDoc` (düzenleme), `deleteDoc` (silme), `setDoc` (profil). |
-| Security Rules | `firestore.rules`: her kullanıcı yalnızca kendi `users/{uid}` verisine erişir; alan türü/aralık doğrulaması; rozetler yalnızca oluşturulabilir. |
-| Gerçek zamanlı veri | Tek bir `onSnapshot` aboneliği Dashboard, Geçmiş ve Rozetler ekranını besler; UID değişince/çıkışta abonelik kapatılır. |
-| Sensörler | Pedometer (adım), Accelerometer (ivme büyüklüğü `√(x²+y²+z²)`), Gyroscope (açısal hız). 200 ms örnekleme, grafikte son 30 örnek; ekran görünmüyorken dinleyiciler kapatılır. |
-| GPS ve mesafe | `watchPositionAsync` ile rota, Haversine ile mesafe. Düşük doğruluk (>30 m) ve olağan dışı hız sıçramaları elenir; duraklama sonrası yeni segment başlar ve segmentler haritada birbirine bağlanmaz (`Polyline`). Firestore'a en fazla 200 rota noktası yazılır. |
-| Bildirimler | `expo-notifications`: Android kanalı → izin → günlük hatırlatma (`DAILY` tetikleyici). Planlama kimliği cihazda (AsyncStorage), tercihler Firestore'da. Saat değişince ve çıkışta eski bildirim iptal edilir. Hedef/rozet bildirimleri yalnızca yeni başarıda gönderilir. |
-| Rozetler | İlk Adım, Hedef Avcısı, Kaşif (≥ 5 km), Aktif Hafta (7 gün seri), Maraton Yolcusu (≥ 42,195 km). Sabit doküman kimlikleri + transaction ile tekrar ödüllendirme önlenir. |
-| Arayüz | Marck Script (başlık), Andika (gövde); pastel lavanta, mavi, gül kurusu ve şeftali kartlar; WCAG AA kontrastlı butonlar; grafiklerde renk yanında sayısal değer ve ✓ işaretleri. |
+- **Kullanıcı yönetimi:** kayıt, giriş, çıkış, şifre sıfırlama, oturum kalıcılığı
+- **Dashboard:** dairesel günlük adım hedefi göstergesi, mesafe, süre, tahmini kalori, rozet özeti
+- **Aktivite takibi:** başlat / duraklat / devam et / bitir, kronometre, manuel kayıt
+- **GPS:** ön planda sürekli konum takibi, Haversine ile mesafe, ortalama hız; doğruluğu 25 m'den kötü ölçümler,
+  3 m'den küçük oynamalar ve aktivite türüne göre aşırı hızlar filtrelenir
+- **Harita:** canlı rota, başlangıç ve son konum; duraklatma sonrası yeni segment başlar ve segmentler birleştirilmez
+- **Sensörler:** Pedometer (desteklenmezse manuel adım girişi), Accelerometer ve Gyroscope için X/Y/Z grafikleri
+- **Aktivite geçmişi:** türe göre filtreleme, rota görüntüleme, düzenleme (kaynağa göre yeniden hesaplama), silme
+- **İstatistikler:** günlük, haftalık ve son 30 gün grafikleri, aktivite dağılımı
+- **Rozetler:** İlk Adım, Hedef Avcısı, Kaşif, İstikrar, Aktif Hafta, Maraton Yolcusu; Firestore transaction ile tekil kayıt
+- **Bildirimler:** test bildirimi, günlük hatırlatma, hedef ve rozet bildirimleri (yalnızca yerel bildirim)
+- **Profil:** ad, günlük hedef, bildirim tercihleri
 
-### Basitleştirilmiş hesaplamalar (`src/utils/calculations.js`)
+### Geliştirilen ek özellikler (Adım 42)
 
-- Adımdan mesafe: `adım × 0,7 m` (3.000 adım → 2,10 km)
-- Kalori: dakika başı Yürüyüş 4, Koşu 10, Bisiklet 5,5 kcal
-
-Föydeki örnek veriler (Yürüyüş 30 dk/3.000 adım, Koşu 20 dk/2.500 adım, Bisiklet 40 dk/8 km manuel)
-Dashboard'da **5.500 adım · 11,85 km · 540 kcal · 90 dk** sonucunu verir (`npm test` ile doğrulanır).
-
-## Veri modeli
-
-```
-users/{uid}                   // displayName, email, dailyStepGoal, reminderEnabled, reminderHour, reminderMinute
-  activities/{activityId}     // type, steps, duration (sn), distance (km), calories, date (YYYY-MM-DD),
-                              // distanceSource ('gps' | 'steps' | 'manual'), source ('tracker' | 'manual'),
-                              // route [{latitude, longitude, segment}], createdAt, updatedAt
-  achievements/{badgeId}      // badgeId, earnedAt
-```
-
-## Kurulum
-
-1. Bağımlılıkları yükleyin:
-   ```bash
-   npm install
-   ```
-2. [Firebase Console](https://console.firebase.google.com)'da bir proje oluşturun:
-   - **Authentication → Sign-in method → E-posta/Şifre**'yi etkinleştirin.
-   - **Firestore Database** oluşturun.
-   - **Proje ayarları → Genel** bölümünden bir **Web uygulaması** ekleyin.
-3. `.env.example` dosyasını `.env` olarak kopyalayın ve web uygulaması değerlerini girin.
-4. Güvenlik kurallarını yükleyin: `firestore.rules` içeriğini **Firestore → Rules** sekmesine yapıştırıp yayınlayın
-   (veya Firebase CLI ile `firebase deploy --only firestore:rules`).
-5. Uygulamayı başlatın ve Expo Go ile QR kodu okutun:
-   ```bash
-   npx expo start
-   ```
-
-### Expo Go sınırlamaları
-
-- Android Expo Go, Pedometer için gereken `ACTIVITY_RECOGNITION` iznini içermez; adım sayar kullanılamazsa
-  aktivite bitişinde adım ve mesafe **manuel** girilebilir. Tam destek için development build:
-  `npx expo run:android` veya `eas build --profile development`.
-- Arka plan GPS takibi yapılmaz; konum yalnızca uygulama ön plandayken izlenir. Konum izni reddedilirse manuel mesafe seçeneği sunulur.
-- Push bildirimleri kullanılmaz; yalnızca yerel bildirimler.
-- Firestore'a yazma için internet gerekir; kalıcı çevrim dışı aktivite kuyruğu yoktur.
-
-## Test senaryoları
-
-- **Adım 30 – Firebase bağlantısı:** Yeni hesap oluşturun → *Authentication → Users*'da e-posta ve UID'yi, *Firestore → Data*'da `users/{uid}` dokümanını kontrol edin. Örnek üç aktiviteyi manuel ekleyip Dashboard değerlerini doğrulayın.
-- **Adım 31 – Gerçek zamanlı veri:** Geçmiş ekranı açıkken Firebase Console'da bir aktivitenin `steps` alanını değiştirin; telefonda değer yeniden başlatmadan güncellenir. Türetilmiş alanları (mesafe, kalori) tutarlı hale getirmek için aktiviteyi uygulamadan düzenleyip kaydedin.
-- **Adım 32 – Güvenlik kuralları:** İki test hesabı (A: 3 aktivite, B: 2 aktivite) oluşturun. Rules Playground'da A'nın B'nin aktivitesine, B'nin A'nınkine ve oturumsuz erişimin **reddedildiğini** doğrulayın. Kuralları asla `allow read, write: if true;` yapmayın.
+1. **Aktivite paylaşma (Görev 2):** Geçmiş ekranındaki *Paylaş* butonu React Native `Share` API ile aktivite özetini
+   (tür, tarih, adım, süre, mesafe, hız, kalori) diğer uygulamalara gönderir. GPS koordinatları gizlilik nedeniyle
+   paylaşım metnine eklenmez. Değişen dosya: `app/(main)/gecmis.js`. Ek paket gerekmez.
+2. **Kişisel rekorlar (Görev 3):** `app/(main)/rekorlar.js` ekranı en uzun süreli aktiviteyi, en uzun mesafeyi,
+   en yüksek günlük adımı ve en uzun aktivite serisini gösterir. Dashboard'daki *Kişisel Rekorlarım* butonuyla açılır;
+   alt menüde gizlidir (`href: null`). Seri hesabı için `constants/badges.js` içindeki `enUzunSeri()` dışa aktarıldı.
+   Yeni Firestore alanı eklenmedi.
 
 ## Proje yapısı
 
 ```
-src/
-  app/                 Expo Router ekranları
-    (auth)/            login, register, forgot
-    (tabs)/            index (Dashboard), track (Aktivite), history, badges, profile
-    activity/          new (manuel ekleme), [id] (detay / düzenle / sil)
-  components/          UI bileşenleri, grafikler, rota haritası
-  config/firebase.js   Firebase başlatma
-  context/             AuthContext, ActivitiesContext
-  services/            activities (CRUD), badges, notifications, progress
-  theme/               renkler ve yazı tipleri
-  utils/calculations.js
-tests/                 hesaplama birim testleri (node --test)
-firestore.rules        Firestore güvenlik kuralları
+app/
+  _layout.js, index.js
+  (auth)/   _layout.js, giris.js, kayit.js
+  (main)/   _layout.js, dashboard.js, aktivite.js, gecmis.js, istatistik.js,
+            sensorler.js, rozetler.js, profil.js, rekorlar.js (ek özellik)
+components/ UI.js, HedefGostergesi.js, RotaHaritasi.js
+config/     firebase.js
+constants/  theme.js, badges.js
+context/    AuthContext.js
+hooks/      useFitTrack.js, useWorkout.js
+services/   firestoreService.js, notificationService.js
+utils/      calculations.js
+tests/      hesaplama ve rozet birim testleri
+firestore.rules
 ```
+
+## Firestore veri modeli
+
+```
+users/{uid}                  name, email, dailyGoal, reminderEnabled, reminderHour, reminderMinute, createdAt
+  activities/{activityId}    type, steps, stepSource, duration, distance, distanceSource,
+                             calories, speed, date, goalAtSave, route[{latitude, longitude, segment}], createdAt
+  achievements/{badgeId}     name, earnedAt
+```
+
+## Kurulum
+
+```bash
+npm install
+```
+
+### Firebase bağlantısı
+
+1. [Firebase Console](https://console.firebase.google.com)'da **FitTrack** adlı bir proje oluşturun.
+2. Projeye bir **Web uygulaması** ekleyin (takma ad: *FitTrack Mobile*) ve `firebaseConfig` değerlerini kopyalayın.
+3. **Build → Authentication → Sign-in method** bölümünden **Email/Password** sağlayıcısını etkinleştirin.
+4. **Build → Firestore Database** ile Avrupa bölgesinde, *Production mode*'da bir veritabanı oluşturun.
+5. `.env.example` dosyasını `.env` olarak kopyalayıp değerleri girin (veya `config/firebase.js` içindeki örnek
+   değerleri değiştirin). `.env` dosyası GitHub'a gönderilmez.
+
+### Güvenlik kuralları
+
+`firestore.rules` içeriğini **Firestore Database → Rules** sekmesine yapıştırıp **Publish** edin. Kurallar her
+kullanıcının yalnızca kendi `users/{uid}` profilini, aktivitelerini ve rozetlerini okuyup yazabilmesini sağlar;
+rozetler yalnızca oluşturulabilir (güncellenemez/silinemez). Kuralları asla `allow read, write: if true;` yapmayın.
+
+### Çalıştırma
+
+```bash
+npx expo-doctor
+npx expo start --go --clear
+```
+
+Telefon ile bilgisayar aynı ağda değilse `npx expo start --go --tunnel`, paket sürümü uyumsuzluğunda
+`npx expo install --fix` kullanılabilir. Hesaplama ve rozet testleri için: `npm test`.
+
+## Expo Go sınırlamaları
+
+- Android Expo Go, Pedometer için gereken `ACTIVITY_RECOGNITION` iznini içermez; bu durumda adım sayısı aktivite
+  bitince manuel girilir. Gerçek adım sayar için Development Build gerekir.
+- GPS takibi yalnızca uygulama ön plandayken yapılır; uygulama arka plana geçince aktivite duraklatılır.
+- Yalnızca yerel bildirimler kullanılır; uzak push bildirimleri kapsam dışıdır.
+- Rozetler istemci tarafında hesaplanır (eğitim amaçlı); gerçek bir ödül sisteminde sunucu doğrulaması gerekir.

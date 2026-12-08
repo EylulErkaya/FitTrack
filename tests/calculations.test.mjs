@@ -1,67 +1,56 @@
+// Föydeki hesaplama ve rozet kurallarının birim testleri: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildActivityData,
-  computeTotals,
-  evaluateGpsPoint,
+  adimMesafesi,
   haversine,
-  longestStreak,
-  routeDistanceMeters,
-  routeToSegments,
-  simplifyRoute,
-  validateActivity,
-} from '../src/utils/calculations.js';
+  hizHesapla,
+  kaloriHesapla,
+  sureFormatla,
+  toplamHesapla,
+} from '../utils/calculations.js';
+import { enUzunSeri, kazanilabilirRozetler } from '../constants/badges.js';
 
-test('föydeki örnek aktiviteler Dashboard değerlerini verir', () => {
-  const list = [
-    buildActivityData({ type: 'Yürüyüş', durationSec: 30 * 60, steps: 3000, date: '2026-12-08' }),
-    buildActivityData({ type: 'Koşu', durationSec: 20 * 60, steps: 2500, date: '2026-12-08' }),
-    buildActivityData({ type: 'Bisiklet', durationSec: 40 * 60, steps: 0, distanceKm: 8, distanceSource: 'manual', date: '2026-12-08' }),
-  ];
-  assert.equal(list[0].distance, 2.1);
-  assert.equal(list[0].calories, 120);
-  assert.equal(list[1].distance, 1.75);
-  assert.equal(list[2].distanceSource, 'manual');
-  const t = computeTotals(list);
+const ornekler = [
+  { type: 'Yürüyüş', duration: 1800, steps: 3000, distance: adimMesafesi(3000), date: '2026-12-08', goalAtSave: 8000 },
+  { type: 'Koşu', duration: 1200, steps: 2500, distance: adimMesafesi(2500), date: '2026-12-08', goalAtSave: 8000 },
+  { type: 'Bisiklet', duration: 2400, steps: 0, distance: 8, date: '2026-12-08', goalAtSave: 8000 },
+].map(a => ({ ...a, calories: kaloriHesapla(a.type, a.duration) }));
+
+test('41.2: örnek aktiviteler föydeki değerleri verir', () => {
+  assert.equal(Number(ornekler[0].distance.toFixed(2)), 2.1);
+  assert.equal(Number(ornekler[1].distance.toFixed(2)), 1.75);
+  assert.deepEqual(ornekler.map(a => a.calories), [120, 180, 240]);
+  const t = toplamHesapla(ornekler);
   assert.equal(t.steps, 5500);
-  assert.equal(t.distance, 11.85);
+  assert.equal(Number(t.distance.toFixed(2)), 11.85);
   assert.equal(t.calories, 540);
   assert.equal(t.duration / 60, 90);
 });
 
-test('haversine metre döndürür', () => {
-  const a = { latitude: 41.0, longitude: 29.0 };
-  const b = { latitude: 41.001, longitude: 29.0 };
-  const d = haversine(a, b);
-  assert.ok(d > 110 && d < 112, `d=${d}`);
+test('41.4: üç örnek aktivite en az İlk Adım ve Kaşif rozetini verir', () => {
+  const ids = kazanilabilirRozetler(ornekler).map(b => b.id);
+  assert.ok(ids.includes('first_activity'));
+  assert.ok(ids.includes('distance_5km'));
+  assert.ok(!ids.includes('daily_goal')); // 5.500 < 8.000
 });
 
-test('segmentler birbirine bağlanmaz', () => {
-  const s1 = [{ latitude: 41, longitude: 29 }, { latitude: 41.001, longitude: 29 }];
-  const s2 = [{ latitude: 42, longitude: 29 }, { latitude: 42.001, longitude: 29 }];
-  const total = routeDistanceMeters([s1, s2]);
-  assert.ok(total < 250, 'segmentler arası mesafe eklenmemeli');
-  const flat = simplifyRoute([s1, s2]);
-  assert.equal(routeToSegments(flat).length, 2);
+test('Hedef Avcısı goalAtSave ile değerlendirilir', () => {
+  const ids = kazanilabilirRozetler(
+    ornekler.map(a => ({ ...a, goalAtSave: 5000 }))
+  ).map(b => b.id);
+  assert.ok(ids.includes('daily_goal'));
 });
 
-test('GPS filtreleri: düşük doğruluk ve hız sıçraması elenir', () => {
-  const p = { latitude: 41, longitude: 29, accuracy: 5, timestamp: 0 };
-  assert.equal(evaluateGpsPoint(null, { ...p, accuracy: 80 }).accept, false);
-  const jump = { latitude: 41.01, longitude: 29, accuracy: 5, timestamp: 1000 }; // ~1.1 km / 1 s
-  assert.equal(evaluateGpsPoint(p, jump, { type: 'Yürüyüş' }).accept, false);
-  const ok = { latitude: 41.00001, longitude: 29, accuracy: 5, timestamp: 2000 };
-  assert.equal(evaluateGpsPoint(p, ok).accept, true);
+test('seri hesabı', () => {
+  const g = ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-05'];
+  assert.equal(enUzunSeri(g.map(date => ({ date }))), 3);
 });
 
-test('seri: arka arkaya 7 gün', () => {
-  const days = ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07'];
-  assert.equal(longestStreak(days.map((date) => ({ date }))), 7);
-  assert.equal(longestStreak([{ date: '2026-12-01' }, { date: '2026-12-03' }]), 1);
-});
-
-test('doğrulama', () => {
-  assert.ok(validateActivity({ type: 'Yüzme', durationSec: 60 }));
-  assert.ok(validateActivity({ type: 'Koşu', durationSec: 0 }));
-  assert.equal(validateActivity({ type: 'Koşu', durationSec: 60, steps: 10 }), null);
+test('haversine, hız ve süre biçimi', () => {
+  const d = haversine({ latitude: 41, longitude: 29 }, { latitude: 41.001, longitude: 29 });
+  assert.ok(d > 110 && d < 112);
+  assert.equal(hizHesapla(2.45, 1800), 4.9);
+  assert.equal(hizHesapla(1, 0), 0);
+  assert.equal(sureFormatla(3725), '01:02:05');
 });
