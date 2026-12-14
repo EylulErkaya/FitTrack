@@ -14,10 +14,10 @@ rmSync('dist', { recursive: true, force: true });
 
 execSync('npx expo export --platform web --clear', {
   stdio: 'inherit',
-  env: { ...process.env, FITTRACK_BASE_URL: '/fittrack' },
+  env: { ...process.env, FITTRACK_BASE_URL: '/FitTrack' },
 });
 
-// Doğrudan açılan alt sayfalar (ör. /fittrack/gecmis) için uygulamaya dön.
+// Doğrudan açılan alt sayfalar (ör. /FitTrack/gecmis) için uygulamaya dön.
 copyFileSync('dist/index.html', 'dist/404.html');
 // _expo klasörünün GitHub Pages (Jekyll) tarafından atlanmaması için.
 writeFileSync('dist/.nojekyll', '');

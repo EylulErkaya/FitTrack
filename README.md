@@ -5,7 +5,7 @@ Kullanıcılar hesap oluşturur, yürüyüş / koşu / bisiklet aktivitelerini k
 günlük hedef belirler, rozet kazanır ve günlük hatırlatma bildirimleri alır. Veriler **Firebase Authentication** ve
 **Cloud Firestore** üzerinde kullanıcıya özel saklanır.
 
-**Web sürümü (GitHub Pages):** https://eylulerkaya.github.io/fittrack/  
+**Web sürümü (GitHub Pages):** https://eylulerkaya.github.io/FitTrack/  
 Web sürümünde giriş, aktivite kaydı, geçmiş, istatistik, rozet ve profil ekranları çalışır; GPS, adım sayar,
 sensörler ve bildirimler yalnızca telefonda (Expo Go) çalışır.
 
@@ -138,7 +138,7 @@ Telefon ile bilgisayar aynı ağda değilse `npx expo start --go --tunnel`, pake
 ### GitHub Pages'e yayınlama
 
 ```bash
-npm run build:web     # dist/ klasörüne /fittrack alt yoluyla derler (.env değerleriyle)
+npm run build:web     # dist/ klasörüne /FitTrack alt yoluyla derler (.env değerleriyle)
 npm run deploy:web    # dist/ içeriğini gh-pages dalına gönderir
 ```
 
