@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 import {
   initializeApp,
   getApp,
@@ -8,9 +10,13 @@ import {
   initializeAuth,
   getAuth,
   getReactNativePersistence,
+  connectAuthEmulator,
 } from 'firebase/auth';
 
-import { getFirestore } from 'firebase/firestore';
+import {
+  getFirestore,
+  connectFirestoreEmulator,
+} from 'firebase/firestore';
 
 import AsyncStorage from
   '@react-native-async-storage/async-storage';
@@ -33,7 +39,11 @@ const app = getApps().length
 
 let auth;
 
-try {
+// Web önizlemesinde React Native kalıcılığı yoktur; tarayıcı kendi
+// kalıcılığını (IndexedDB) kullanır. Mobilde föydeki yapı geçerlidir.
+if (Platform.OS === 'web') {
+  auth = getAuth(app);
+} else try {
   auth = initializeAuth(app, {
     persistence:
       getReactNativePersistence(AsyncStorage),
@@ -47,5 +57,16 @@ try {
 }
 
 const db = getFirestore(app);
+
+// İsteğe bağlı: EXPO_PUBLIC_USE_EMULATOR=1 verilirse uygulama gerçek
+// proje yerine bilgisayardaki Firebase emülatörlerine bağlanır
+// (npm run emulators). Ekran görüntüsü ve deneme için kullanılır.
+if (process.env.EXPO_PUBLIC_USE_EMULATOR === '1') {
+  const host = process.env.EXPO_PUBLIC_EMULATOR_HOST || '127.0.0.1';
+  connectAuthEmulator(auth, `http://${host}:9099`, {
+    disableWarnings: true,
+  });
+  connectFirestoreEmulator(db, host, 8080);
+}
 
 export { auth, db };

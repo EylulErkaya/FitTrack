@@ -13,6 +13,11 @@ const icons = {
   profil: 'person-outline',
 };
 
+// SDK 58'de href: null sekmeyi tamamen gizler ve o sayfaya gidişi
+// engeller. Sayfa açılabilir kalsın, yalnızca alt çubukta görünmesin diye
+// sekme düğmesi gizlenir.
+const GIZLI = { display: 'none' };
+
 export default function MainLayout() {
   const { user, loading, registering } = useAuth();
 
@@ -79,7 +84,7 @@ export default function MainLayout() {
         name="sensorler"
         options={{
           title: 'Sensörler',
-          href: null,
+          tabBarItemStyle: GIZLI,
         }}
       />
 
@@ -87,7 +92,7 @@ export default function MainLayout() {
         name="istatistik"
         options={{
           title: 'İstatistikler',
-          href: null,
+          tabBarItemStyle: GIZLI,
         }}
       />
 
@@ -96,7 +101,7 @@ export default function MainLayout() {
         name="rekorlar"
         options={{
           title: 'Kişisel Rekorlar',
-          href: null,
+          tabBarItemStyle: GIZLI,
         }}
       />
     </Tabs>

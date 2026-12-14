@@ -19,19 +19,28 @@
     "expo-status-bar": "~58.0.5",
     "firebase": "^13.4.0",
     "react": "19.3.0",
+    "react-dom": "19.3.0",
     "react-native": "0.88.1",
     "react-native-maps": "1.29.11",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1",
-    "react-native-svg": "15.16.0"
+    "react-native-svg": "15.16.0",
+    "react-native-web": "^0.21.4"
   },
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test": "node --no-warnings --import ./tests/register.mjs --test tests/calculations.test.mjs"
+    "test": "node --no-warnings --import ./tests/register.mjs --test tests/calculations.test.mjs",
+    "emulators": "npx -y firebase-tools@13 emulators:start --project demo-fittrack",
+    "seed:emulator": "node scripts/seed-emulator.mjs",
+    "lint": "expo lint"
   },
   "private": true,
-  "description": "FitTrack - React Native / Expo ile fiziksel aktivite takibi (Firebase Auth + Firestore, sensörler, GPS, bildirimler, rozetler)"
+  "description": "FitTrack - React Native / Expo ile fiziksel aktivite takibi (Firebase Auth + Firestore, sensörler, GPS, bildirimler, rozetler)",
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4"
+  }
 }

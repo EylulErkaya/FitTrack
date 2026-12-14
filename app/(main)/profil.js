@@ -61,7 +61,9 @@ export default function Profil() {
 
   const [saving, setSaving] = useState(false);
 
+  // Föydeki yapı: Firestore'dan gelen profil forma bir kez aktarılır.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setName(
       profile?.name ||
       user?.displayName ||

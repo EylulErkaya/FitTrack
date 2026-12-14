@@ -43,8 +43,32 @@ günlük hedef belirler, rozet kazanır ve günlük hatırlatma bildirimleri al�
    paylaşım metnine eklenmez. Değişen dosya: `app/(main)/gecmis.js`. Ek paket gerekmez.
 2. **Kişisel rekorlar (Görev 3):** `app/(main)/rekorlar.js` ekranı en uzun süreli aktiviteyi, en uzun mesafeyi,
    en yüksek günlük adımı ve en uzun aktivite serisini gösterir. Dashboard'daki *Kişisel Rekorlarım* butonuyla açılır;
-   alt menüde gizlidir (`href: null`). Seri hesabı için `constants/badges.js` içindeki `enUzunSeri()` dışa aktarıldı.
+   alt menüde gizlidir (`tabBarItemStyle: { display: 'none' }`). Seri hesabı için `constants/badges.js` içindeki `enUzunSeri()` dışa aktarıldı.
    Yeni Firestore alanı eklenmedi.
+
+## Ekran görüntüleri
+
+Görüntüler web önizlemesinde (375×812 telefon boyutu) yerel Firebase emülatörüne yüklenen örnek verilerle
+(föy Adım 41.2: Yürüyüş 30 dk / 3.000 adım, Koşu 20 dk / 2.500 adım, Bisiklet 40 dk / 8 km) alınmıştır.
+
+| Giriş | Kayıt | Ana sayfa |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/01-giris.jpg" width="230"> | <img src="docs/screenshots/02-kayit.jpg" width="230"> | <img src="docs/screenshots/03-ana-sayfa.png" width="230"> |
+
+| Aktivite | Geçmiş | Geçmiş – rota |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/04-aktivite.png" width="230"> | <img src="docs/screenshots/05-gecmis.png" width="230"> | <img src="docs/screenshots/06-gecmis-rota.png" width="230"> |
+
+| İstatistikler | Sensörler | Rozetler |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/07-istatistik.png" width="230"> | <img src="docs/screenshots/08-sensorler.png" width="230"> | <img src="docs/screenshots/09-rozetler.png" width="230"> |
+
+| Profil | Kişisel rekorlar (ek özellik) |
+| :---: | :---: |
+| <img src="docs/screenshots/10-profil.png" width="230"> | <img src="docs/screenshots/11-rekorlar.png" width="230"> |
+
+Web önizlemesinde harita yerine rota SVG ile çizilir (`components/RotaHaritasi.web.js`); sensör ve GPS
+değerleri yalnızca gerçek cihazda dolar.
 
 ## Proje yapısı
 
@@ -54,7 +78,7 @@ app/
   (auth)/   _layout.js, giris.js, kayit.js
   (main)/   _layout.js, dashboard.js, aktivite.js, gecmis.js, istatistik.js,
             sensorler.js, rozetler.js, profil.js, rekorlar.js (ek özellik)
-components/ UI.js, HedefGostergesi.js, RotaHaritasi.js
+components/ UI.js, HedefGostergesi.js, RotaHaritasi.js (+ .web.js önizleme)
 config/     firebase.js
 constants/  theme.js, badges.js
 context/    AuthContext.js
@@ -62,6 +86,8 @@ hooks/      useFitTrack.js, useWorkout.js
 services/   firestoreService.js, notificationService.js
 utils/      calculations.js
 tests/      hesaplama ve rozet birim testleri
+scripts/    seed-emulator.mjs (emülatöre örnek veri)
+docs/       screenshots/
 firestore.rules
 ```
 
@@ -104,6 +130,19 @@ npx expo start --go --clear
 
 Telefon ile bilgisayar aynı ağda değilse `npx expo start --go --tunnel`, paket sürümü uyumsuzluğunda
 `npx expo install --fix` kullanılabilir. Hesaplama ve rozet testleri için: `npm test`.
+
+### Yerel emülatörle deneme (isteğe bağlı)
+
+Gerçek Firebase projesine dokunmadan denemek için (Java 11+ gerekir):
+
+```bash
+npm run emulators          # Auth :9099, Firestore :8080 (ayrı terminalde açık kalsın)
+npm run seed:emulator      # demo@fittrack.test hesabı ve 3 örnek aktivite
+```
+
+Ardından `.env.local` dosyasına `EXPO_PUBLIC_USE_EMULATOR=1` ve
+`EXPO_PUBLIC_FIREBASE_PROJECT_ID=demo-fittrack` yazıp `npx expo start --web --clear` ile açın
+(test şifresi `scripts/seed-emulator.mjs` içinde). `.env.local` GitHub'a gönderilmez.
 
 ## Expo Go sınırlamaları
 
