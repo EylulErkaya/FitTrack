@@ -4,8 +4,27 @@
     {
       "name": "fittrack-web",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["expo", "start", "--web", "--port", "8081", "--clear"],
+      "runtimeArgs": [
+        "expo",
+        "start",
+        "--web",
+        "--port",
+        "8081",
+        "--clear"
+      ],
       "port": 8081
+    },
+    {
+      "name": "fittrack-pages-test",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8090",
+        "--directory",
+        "C:/Users/asus/AppData/Local/Temp/claude/s/657113353214/scratchpad/site"
+      ],
+      "port": 8090
     }
   ]
 }
