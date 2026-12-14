@@ -37,7 +37,7 @@
     "seed:emulator": "node scripts/seed-emulator.mjs",
     "lint": "expo lint",
     "build:web": "node scripts/build-web.mjs",
-    "deploy:web": "npx -y gh-pages@6 -d dist -t -m \"Web sürümünü yayınla\""
+    "deploy:web": "node scripts/deploy-web.mjs"
   },
   "private": true,
   "description": "FitTrack - React Native / Expo ile fiziksel aktivite takibi (Firebase Auth + Firestore, sensörler, GPS, bildirimler, rozetler)",
